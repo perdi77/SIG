@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Kampus STT Terpadu Nurul Fikri - Leaflet.js GeoJSON</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Font Awesome untuk Ikon Modern -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #0A3960;
+            --primary-dark: #05192d;
+            --accent: #00A9FF;
+            --accent-warm: #FF9800;
+            --bg-glass: rgba(255, 255, 255, 0.92);
+            --border-glass: rgba(255, 255, 255, 0.6);
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --shadow-md: 0 4px 20px -2px rgba(0, 0, 0, 0.15), 0 2px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 30px -4px rgba(0, 0, 0, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            color: var(--text-dark);
+            background-color: #0f172a;
+        }
+
+        /* Top Navigation Bar */
+        .top-navbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(135deg, #0A3960 0%, #004b87 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 1000;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.25);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            background: #ffffff;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0A3960;
+            font-size: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .brand-text h1 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            line-height: 1.2;
+        }
+
+        .brand-text small {
+            font-size: 11px;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .brand-badge {
+            background: #00A9FF;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .top-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quick-nav-btn {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .quick-nav-btn:hover {
+            background: #ffffff;
+            color: #0A3960;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .toggle-sidebar-btn {
+            background: #ffffff;
+            color: #0A3960;
+            border: none;
+            border-radius: 8px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .toggle-sidebar-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Map Container */
+        #map {
+            position: absolute;
+            top: 60px;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            height: calc(100vh - 60px);
+            z-index: 1;
+        }
+
+        /* Floating Interactive Sidebar */
+        .sidebar {
+            position: absolute;
+            top: 76px;
+            left: 16px;
+            bottom: 24px;
+            width: 360px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-400px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar-header {
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .sidebar-header h2 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .count-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            background: #e0f2fe;
+            color: #0284c7;
+            border-radius: 20px;
+        }
+
+        .search-box {
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 9px 12px 9px 34px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            color: var(--text-dark);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-box input:focus {
+            background: #ffffff;
+            border-color: #00A9FF;
+            box-shadow: 0 0 0 3px rgba(0, 169, 255, 0.2);
+        }
+
+        /* Filter Chips */
+        .filter-group {
+            display: flex;
+            gap: 6px;
+            padding: 10px 18px;
+            overflow-x: auto;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            background: rgba(248, 250, 252, 0.7);
+            scrollbar-width: none;
+        }
+        .filter-group::-webkit-scrollbar { display: none; }
+
+        .chip {
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .chip:hover {
+            border-color: #00A9FF;
+            color: #00A9FF;
+        }
+
+        .chip.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(10, 57, 96, 0.25);
+        }
+
+        /* Feature List in Sidebar */
+        .feature-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .feature-item {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .feature-item:hover {
+            transform: translateY(-2px);
+            border-color: #38bdf8;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        .feature-item.active {
+            border-color: #00A9FF;
+            background: #f0f9ff;
+            box-shadow: 0 4px 12px rgba(0, 169, 255, 0.15);
+        }
+
+        .item-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .item-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .badge-kampus { background: #dbeafe; color: #1e40af; }
+        .badge-lab { background: #ede9fe; color: #6d28d9; }
+        .badge-fasilitas { background: #fce7f3; color: #be185d; }
+        .badge-transportasi { background: #ffedd5; color: #c2410c; }
+        .badge-wilayah { background: #ecfdf5; color: #047857; }
+
+        .item-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .item-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .item-actions {
+            margin-top: 8px;
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-focus {
+            padding: 4px 10px;
+            background: #f1f5f9;
+            color: #0A3960;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-focus:hover {
+            background: #0A3960;
+            color: #ffffff;
+            border-color: #0A3960;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            padding: 10px 16px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Custom Animated Leaflet Markers */
+        .pulsing-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--marker-bg, #0A3960);
+            color: #ffffff;
+            font-size: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            border: 2.5px solid #ffffff;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .pulsing-marker:hover {
+            transform: scale(1.18);
+        }
+
+        .pulsing-marker::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--marker-bg, #0A3960);
+            animation: pulse-ring 2s infinite ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        /* Modern Leaflet Popup Styles */
+        .leaflet-popup-content-wrapper {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .leaflet-popup-content {
+            margin: 0 !important;
+            min-width: 270px;
+            max-width: 320px;
+        }
+
+        .popup-card {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .popup-header {
+            background: linear-gradient(135deg, #0A3960 0%, #00569e 100%);
+            color: #ffffff;
+            padding: 12px 16px;
+        }
+
+        .popup-header small {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .popup-header h3 {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .popup-body {
+            padding: 14px 16px;
+            font-size: 12px;
+            color: #334155;
+            line-height: 1.5;
+        }
+
+        .popup-address {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: #475569;
+            font-size: 11px;
+        }
+
+        .popup-address i {
+            color: #0A3960;
+            margin-top: 2px;
+        }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 10px 0;
+        }
+
+        .tag {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .popup-footer {
+            padding: 10px 16px;
+            background: #f8fafc;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .popup-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #0A3960;
+            color: #ffffff !important;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+
+        .popup-btn:hover {
+            background: #00A9FF;
+        }
+
+        /* Floating Info Widget at Bottom Right */
+        .bottom-info-box {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e293b;
+            box-shadow: var(--shadow-md);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bottom-info-box span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #0A3960;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: calc(100vw - 32px);
+                max-height: 48vh;
+                top: auto;
+                bottom: 16px;
+            }
+            .sidebar.collapsed {
+                transform: translateY(120%);
+            }
+            .top-controls .quick-nav-btn {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="top-navbar">
+        <div class="brand-section">
+            <button class="toggle-sidebar-btn" id="btnToggleSidebar" title="Tampilkan/Sembunyikan Panel">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="brand-logo">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div class="brand-text">
+                <h1>STT Terpadu Nurul Fikri</h1>
+                <small>
+                    <span class="brand-badge">Peta Interaktif</span>
+                    Sistem Informasi Geografis Kampus (GeoJSON)
+                </small>
+            </div>
+        </div>
+
+        <div class="top-controls">
+            <button class="quick-nav-btn" onclick="fokusKampus('A')">
+                <i class="fa-solid fa-building-circle-check"></i> Kampus A
+            </button>
+            <button class="quick-nav-btn" onclick="fokusKampus('B')">
+                <i class="fa-solid fa-building-user"></i> Kampus B
+            </button>
+            <button class="quick-nav-btn" onclick="fokusSemua()">
+                <i class="fa-solid fa-arrows-to-eye"></i> Tampilkan Semua
+            </button>
+        </div>
+    </header>
+
+    <!-- Sidebar Panel -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>
+                <span>Lokasi Kampus</span>
+                <span class="count-badge" id="totalFeatures">2 Lokasi</span>
+            </h2>
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Cari Kampus A atau Kampus B...">
+            </div>
+        </div>
+
+        <!-- Filter Chips -->
+        <div class="filter-group">
+            <button class="chip active" data-filter="all"><i class="fa-solid fa-border-all"></i> Semua</button>
+            <button class="chip" data-filter="kampus-a"><i class="fa-solid fa-graduation-cap"></i> Kampus A</button>
+            <button class="chip" data-filter="kampus-b"><i class="fa-solid fa-building-columns"></i> Kampus B</button>
+        </div>
+
+        <!-- List Items -->
+        <div class="feature-list" id="featureList">
+            <!-- Diisi secara dinamis oleh JavaScript -->
+        </div>
+
+        <div class="sidebar-footer">
+            <span><i class="fa-solid fa-location-dot"></i> STT-NF Kampus Depok & Lenteng Agung</span>
+            <span id="coordLive">-6.3578, 106.8385</span>
+        </div>
+    </aside>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Floating Live Info -->
+    <div class="bottom-info-box">
+        <span><i class="fa-solid fa-compass"></i> Koordinat Kursor:</span>
+        <div id="statusCoords">-6.35785, 106.83854</div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // 1. Data FeatureCollection GeoJSON STT Terpadu Nurul Fikri
+        const sttNfGeoJSON = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "id": "kampus-a",
+                        "nama": "Kampus A STT Terpadu Nurul Fikri",
+                        "kategori": "kampus",
+                        "badge": "Kampus A - Sekretariat",
+                        "badgeClass": "badge-kampus",
+                        "alamat": "Jl. Situ Indah No. 116, Tugu, Cimanggis, Kota Depok, Jawa Barat 16451",
+                        "deskripsi": "Gedung Kampus A & Sekretariat STT Terpadu Nurul Fikri (TI & SI), ruang perkuliahan, dan laboratorium.",
+                        "fasilitas": ["Lab DM & SE", "Lab Multimedia", "Perpustakaan", "Masjid Baitul 'Ilmi", "Kantin Mahasiswa", "Ruang BEM/DPM"],
+                        "color": "#0A3960",
+                        "icon": "fa-graduation-cap",
+                        "zoom": 17,
+                        "gmaps": "https://maps.app.goo.gl/AGkHg1Lg2NNDpAtF6"
+                    },
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [106.8444527, -6.3627739]
+                    }
+                },
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "id": "kampus-b",
+                        "nama": "Kampus B STT Terpadu Nurul Fikri",
+                        "kategori": "kampus",
+                        "badge": "Kampus B & Auditorium",
+                        "badgeClass": "badge-kampus",
+                        "alamat": "Jl. Raya Lenteng Agung No. 20-21, Srengseng Sawah, Jagakarsa, Kota Jakarta Selatan, DKI Jakarta 12640",
+                        "deskripsi": "Kampus B STT Terpadu Nurul Fikri, gedung perkuliahan, auditorium utama, dan pusat kegiatan kampus.",
+                        "fasilitas": ["Auditorium Utama", "Lab Networking", "Ruang Seminar", "Pusat Karir (CDC)", "Musholla"],
+                        "color": "#0284c7",
+                        "icon": "fa-building-columns",
+                        "zoom": 17,
+                        "gmaps": "https://maps.app.goo.gl/zWun4ap9rLroPFjB7"
+                    },
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [106.8326236, -6.3529245]
+                    }
+                }
+            ]
+        };
+
+        // 2. Inisialisasi Peta Leaflet
+        const map = L.map('map', {
+            zoomControl: false
+        }).setView([-6.35785, 106.83854], 15);
+
+        // Posisikan Zoom Control di pojok kanan atas
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        // 3. Basemaps Pilihan
+        const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | STT-NF WebGIS'
+        }).addTo(map);
+
+        const satelitEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri &mdash; STT Terpadu Nurul Fikri'
+        });
+
+        const topoEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri World Topo Map'
+        });
+
+        // 4. Layer Group untuk GeoJSON
+        const layerGeoJSON = L.featureGroup().addTo(map);
+        const mapLayersById = {}; // Menyimpan referensi layer untuk interaksi cepat
+
+        // Helper escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        // 5. Fungsi membuat Popup Konten yang Elegan
+        function createPopupContent(props) {
+            const tags = props.fasilitas ? props.fasilitas.map(f => `<span class="tag">${escapeHtml(f)}</span>`).join('') : '';
+            const gmapsBtn = props.gmaps ? `
+                <a href="${props.gmaps}" target="_blank" class="popup-btn">
+                    <i class="fa-solid fa-diamond-turn-right"></i> Rute G-Maps
+                </a>
+            ` : '';
+
+            return `
+                <div class="popup-card">
+                    <div class="popup-header" style="background: linear-gradient(135deg, ${props.color || '#0A3960'} 0%, #004b87 100%);">
+                        <small>${escapeHtml(props.badge || 'STT-NF')}</small>
+                        <h3>${escapeHtml(props.nama)}</h3>
+                    </div>
+                    <div class="popup-body">
+                        <div class="popup-address">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <div>${escapeHtml(props.alamat || '')}</div>
+                        </div>
+                        <p>${escapeHtml(props.deskripsi || '')}</p>
+                        ${tags ? `<div class="tag-list">${tags}</div>` : ''}
+                    </div>
+                    <div class="popup-footer">
+                        <span style="font-size: 11px; color: #64748b;">
+                            <i class="fa-solid fa-circle-check" style="color: #10b981;"></i> Data Terverifikasi
+                        </span>
+                        ${gmapsBtn}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 6. Muat GeoJSON dengan Leaflet
+        const geojson = L.geoJSON(sttNfGeoJSON, {
+            // Styling titik point menjadi ikon modern
+            pointToLayer: function(feature, latlng) {
+                const p = feature.properties;
+                const iconHtml = `
+                    <div class="pulsing-marker" style="--marker-bg: ${p.color || '#0A3960'};">
+                        <i class="fa-solid ${p.icon || 'fa-location-dot'}"></i>
+                    </div>
+                `;
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: 'custom-leaflet-marker',
+                    iconSize: [38, 38],
+                    iconAnchor: [19, 19],
+                    popupAnchor: [0, -22]
+                });
+                return L.marker(latlng, { icon: customIcon });
+            },
+
+            // Styling Polygon & LineString
+            style: function(feature) {
+                if (feature.geometry.type === 'Polygon') {
+                    return {
+                        color: feature.properties.color || '#00A9FF',
+                        weight: 2.5,
+                        fillColor: feature.properties.color || '#00A9FF',
+                        fillOpacity: 0.22,
+                        dashArray: '6, 4'
+                    };
+                } else if (feature.geometry.type === 'LineString') {
+                    return {
+                        color: feature.properties.color || '#f59e0b',
+                        weight: 5,
+                        opacity: 0.85,
+                        dashArray: '8, 6'
+                    };
+                }
+            },
+
+            // Binding Popup & Interaksi Tiap Fitur
+            onEachFeature: function(feature, layer) {
+                const props = feature.properties;
+                mapLayersById[props.id] = layer;
+
+                // Bind Popup interaktif
+                layer.bindPopup(createPopupContent(props), {
+                    maxWidth: 320,
+                    className: 'custom-leaflet-popup'
+                });
+
+                // Tooltip saat hover
+                layer.bindTooltip(`<b>${props.nama}</b><br><small>${props.badge || ''}</small>`, {
+                    sticky: true,
+                    direction: 'top'
+                });
+
+                // Efek hover pada Polygon
+                if (feature.geometry.type === 'Polygon') {
+                    layer.on('mouseover', function() {
+                        this.setStyle({ fillOpacity: 0.45, weight: 3.5 });
+                    });
+                    layer.on('mouseout', function() {
+                        this.setStyle({ fillOpacity: 0.22, weight: 2.5 });
+                    });
+                }
+            }
+        }).addTo(layerGeoJSON);
+
+        // 7. Layer Switcher & Skala
+        L.control.layers(
+            {
+                "OpenStreetMap (Default)": osm,
+                "Citra Satelit Esri": satelitEsri,
+                "Esri Topografi": topoEsri
+            },
+            {
+                "Lokasi Kampus STT-NF": layerGeoJSON
+            },
+            { position: 'topright' }
+        ).addTo(map);
+
+        L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+
+        // 8. Render List Sidebar Dinamis
+        const featureListEl = document.getElementById('featureList');
+        const totalFeaturesEl = document.getElementById('totalFeatures');
+        const searchInput = document.getElementById('searchInput');
+        let currentFilter = 'all';
+
+        function renderSidebarList() {
+            featureListEl.innerHTML = '';
+            const keyword = searchInput.value.toLowerCase().trim();
+
+            const filtered = sttNfGeoJSON.features.filter(f => {
+                const p = f.properties;
+                const matchFilter = (currentFilter === 'all') || (p.id === currentFilter);
+                const matchKeyword = p.nama.toLowerCase().includes(keyword) || 
+                                     (p.deskripsi && p.deskripsi.toLowerCase().includes(keyword)) ||
+                                     (p.alamat && p.alamat.toLowerCase().includes(keyword));
+                return matchFilter && matchKeyword;
+            });
+
+            totalFeaturesEl.textContent = `${filtered.length} Lokasi`;
+
+            if (filtered.length === 0) {
+                featureListEl.innerHTML = `
+                    <div style="text-align: center; padding: 24px 10px; color: #94a3b8; font-size: 13px;">
+                        <i class="fa-solid fa-location-crosshairs" style="font-size: 32px; margin-bottom: 8px; display: block;"></i>
+                        Tidak ada lokasi yang cocok.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(f => {
+                const p = f.properties;
+                const card = document.createElement('div');
+                card.className = 'feature-item';
+                card.dataset.id = p.id;
+
+                card.innerHTML = `
+                    <div class="item-head">
+                        <span class="item-badge ${p.badgeClass || 'badge-kampus'}">${escapeHtml(p.badge || p.kategori)}</span>
+                        <i class="fa-solid ${p.icon || 'fa-location-dot'}" style="color: ${p.color || '#0A3960'}; font-size: 14px;"></i>
+                    </div>
+                    <div class="item-title">
+                        ${escapeHtml(p.nama)}
+                    </div>
+                    <div class="item-desc">
+                        ${escapeHtml(p.deskripsi || p.alamat || '')}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-focus" onclick="fokusFeature('${p.id}', event)">
+                            <i class="fa-solid fa-crosshairs"></i> Lihat di Peta
+                        </button>
+                    </div>
+                `;
+
+                card.onclick = (e) => {
+                    if (e.target.tagName.toLowerCase() !== 'button') {
+                        fokusFeature(p.id);
+                    }
+                };
+
+                featureListEl.appendChild(card);
+            });
+        }
+
+        // 9. Interaksi Fokus Lokasi
+        window.fokusFeature = function(id, evt) {
+            if (evt) evt.stopPropagation();
+            const layer = mapLayersById[id];
+            if (!layer) return;
+
+            document.querySelectorAll('.feature-item').forEach(el => el.classList.remove('active'));
+            const activeCard = document.querySelector(`.feature-item[data-id="${id}"]`);
+            if (activeCard) activeCard.classList.add('active');
+
+            if (layer.getLatLng) {
+                map.flyTo(layer.getLatLng(), 17, { duration: 1.2 });
+                layer.openPopup();
+            } else if (layer.getBounds) {
+                map.fitBounds(layer.getBounds(), { padding: [50, 50], maxZoom: 17 });
+                layer.openPopup();
+            }
+
+            // Pada mobile, otomatis sembunyikan sidebar agar peta terlihat
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.add('collapsed');
+            }
+        };
+
+        window.fokusKampus = function(kode) {
+            const id = (kode === 'A') ? 'kampus-a' : 'kampus-b';
+            fokusFeature(id);
+        };
+
+        window.fokusSemua = function() {
+            const leftPad = (window.innerWidth > 768 && !sidebarEl.classList.contains('collapsed')) ? 400 : 60;
+            map.flyToBounds(layerGeoJSON.getBounds(), {
+                paddingTopLeft: [leftPad, 80],
+                paddingBottomRight: [60, 80],
+                maxZoom: 15,
+                duration: 1.2
+            });
+        };
+
+        // 10. Filter Chips Listener
+        document.querySelectorAll('.chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderSidebarList();
+            });
+        });
+
+        // 11. Search Input Listener
+        searchInput.addEventListener('input', () => {
+            renderSidebarList();
+        });
+
+        // 12. Toggle Sidebar Button
+        const sidebarEl = document.getElementById('sidebar');
+        document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+            sidebarEl.classList.toggle('collapsed');
+        });
+
+        // 13. Update Koordinat Kursor Realtime
+        const statusCoordsEl = document.getElementById('statusCoords');
+        const coordLiveEl = document.getElementById('coordLive');
+
+        map.on('mousemove', (e) => {
+            const text = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+            statusCoordsEl.textContent = text;
+            coordLiveEl.textContent = text;
+        });
+
+        // 14. Responsive auto-resize
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
+
+        // Inisialisasi daftar awal & pas-kan tampilan ke kedua kampus
+        renderSidebarList();
+        map.fitBounds(layerGeoJSON.getBounds(), {
+            paddingTopLeft: [window.innerWidth > 768 ? 400 : 60, 80],
+            paddingBottomRight: [60, 80],
+            maxZoom: 15
+        });
+    </script>
+</body>
+</html>
