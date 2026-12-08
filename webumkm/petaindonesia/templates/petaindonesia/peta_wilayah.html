@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Provinsi &amp; Kabupaten/Kota Indonesia (PostgreSQL)</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #1e293b;
+            background: #f1f5f9;
+        }
+
+        /* Header */
+        header {
+            height: 58px;
+            padding: 8px 18px;
+            background: linear-gradient(90deg, #0f3a60 0%, #1f4e79 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+            z-index: 1000;
+        }
+
+        .header-left h1 {
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .header-left small {
+            display: block;
+            font-size: 11.5px;
+            color: #dbeafe;
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-header {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            transition: background 0.15s;
+        }
+
+        .btn-header:hover {
+            background: rgba(255, 255, 255, 0.26);
+        }
+
+        .btn-header.primary {
+            background: #ffffff;
+            color: #0f3a60;
+            border-color: #ffffff;
+        }
+
+        .btn-header.primary:hover {
+            background: #e2e8f0;
+        }
+
+        /* Layout */
+        .layout {
+            display: flex;
+            height: calc(100vh - 58px);
+            width: 100%;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 340px;
+            min-width: 300px;
+            background: #ffffff;
+            border-right: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border: none;
+            background: transparent;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #64748b;
+            cursor: pointer;
+            border-bottom: 2.5px solid transparent;
+            transition: all 0.15s;
+        }
+
+        .tab-btn:hover {
+            color: #1f4e79;
+            background: #f1f5f9;
+        }
+
+        .tab-btn.active {
+            color: #1f4e79;
+            background: #ffffff;
+            border-bottom-color: #1f4e79;
+        }
+
+        .controls {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #f8fafc;
+        }
+
+        .controls input,
+        .controls select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-family: inherit;
+            background: #ffffff;
+            color: #1e293b;
+            outline: none;
+        }
+
+        .controls input:focus,
+        .controls select:focus {
+            border-color: #1f4e79;
+            box-shadow: 0 0 0 2px rgba(31, 78, 121, 0.15);
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: #475569;
+            gap: 6px;
+        }
+
+        .toggle-row label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .result-count {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1f4e79;
+            background: #e0f2fe;
+            padding: 2px 7px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        /* Daftar Item */
+        .list-container {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .list-item {
+            padding: 9px 12px;
+            border-bottom: 1px solid #edf2f7;
+            cursor: pointer;
+            transition: background 0.12s;
+            border-left: 3.5px solid transparent;
+        }
+
+        .list-item:hover {
+            background: #f0f7ff;
+        }
+
+        .list-item.active {
+            background: #e6f2ff;
+            border-left-color: #1f4e79;
+        }
+
+        .item-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .item-name-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .kode-badge {
+            display: inline-block;
+            min-width: 34px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: #1f4e79;
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .kode-badge.kab {
+            background: #ea580c;
+        }
+
+        .item-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .count-pill {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .item-sub {
+            margin-top: 3px;
+            margin-left: 41px;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .empty-msg {
+            padding: 24px 16px;
+            text-align: center;
+            font-size: 12.5px;
+            color: #64748b;
+        }
+
+        /* Map */
+        #map {
+            flex: 1;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Legenda */
+        .legend-box {
+            background: rgba(255, 255, 255, 0.96);
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+            font-size: 11.5px;
+            line-height: 1.5;
+            min-width: 165px;
+        }
+
+        .legend-title {
+            font-weight: 700;
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: #0f172a;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+            flex-shrink: 0;
+        }
+
+        /* Popup */
+        .popup-card {
+            font-size: 12px;
+            line-height: 1.45;
+            min-width: 215px;
+        }
+
+        .popup-card h4 {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0f3a60;
+            margin-bottom: 5px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .popup-card.kab h4 {
+            color: #c2410c;
+        }
+
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 2px;
+        }
+
+        .popup-row span {
+            color: #64748b;
+        }
+
+        .popup-actions {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .popup-btn {
+            padding: 4px 8px;
+            border-radius: 5px;
+            border: none;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            background: #1f4e79;
+            color: #ffffff !important;
+        }
+
+        .popup-btn:hover {
+            background: #0f3a60;
+        }
+
+        .popup-btn.secondary {
+            background: #f1f5f9;
+            color: #334155 !important;
+            border: 1px solid #cbd5e1;
+        }
+
+        .popup-btn.secondary:hover {
+            background: #e2e8f0;
+        }
+
+        @media (max-width: 768px) {
+            .layout {
+                flex-direction: column-reverse;
+            }
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                height: 44%;
+                border-right: none;
+                border-top: 1px solid #cbd5e1;
+            }
+            #map {
+                height: 56%;
+            }
+            .btn-header.hide-sm {
+                display: none;
+            }
+        }
+    </style>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <h1>Peta Wilayah Indonesia (PostgreSQL)</h1>
+            <small>{{ total_provinsi }} Provinsi &middot; {{ total_kabkota }} Kabupaten/Kota &middot; Sumber: Database PostgreSQL (webgis)</small>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn-header" onclick="resetPeta()">Reset Peta</button>
+            <a href="/admin/petaindonesia/" class="btn-header primary hide-sm" target="_blank">Kelola di Admin</a>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Panel Kiri -->
+        <aside class="sidebar">
+            <div class="tabs">
+                <button type="button" class="tab-btn active" id="tabProvinsi" onclick="setTab('provinsi')">
+                    Provinsi ({{ total_provinsi }})
+                </button>
+                <button type="button" class="tab-btn" id="tabKabkota" onclick="setTab('kabkota')">
+                    Kab/Kota ({{ total_kabkota }})
+                </button>
+            </div>
+
+            <div class="controls">
+                <select id="filterProvinsi" onchange="onFilterProvinsiChange()">
+                    <option value="">Semua Provinsi ({{ total_provinsi }})</option>
+                </select>
+                <input type="search" id="searchInput" placeholder="Cari nama atau kode wilayah..." oninput="renderList()">
+                <div class="toggle-row">
+                    <label>
+                        <input type="checkbox" id="toggleAllKabkota" onchange="onToggleAllKabkota()">
+                        Tampilkan semua {{ total_kabkota }} Kab/Kota
+                    </label>
+                    <span class="result-count" id="resultCount">{{ total_provinsi }} data</span>
+                </div>
+            </div>
+
+            <div class="list-container" id="listContainer"></div>
+        </aside>
+
+        <!-- Peta -->
+        <div id="map"></div>
+    </div>
+
+    <!-- Data Live dari Database PostgreSQL -->
+    <script id="provinsi-data" type="application/json">{{ provinsi_json|safe }}</script>
+    <script id="kabkota-data" type="application/json">{{ kabkota_json|safe }}</script>
+
+    <script>
+        const provinsiList = JSON.parse(document.getElementById("provinsi-data").textContent || "[]");
+        const kabkotaList = JSON.parse(document.getElementById("kabkota-data").textContent || "[]");
+
+        // Index cepat untuk lookup
+        const provinsiById = {};
+        const kabkotaByProv = {};
+        provinsiList.forEach(p => {
+            provinsiById[p.id] = p;
+            kabkotaByProv[p.id] = [];
+        });
+        kabkotaList.forEach(k => {
+            if (!kabkotaByProv[k.province_id]) kabkotaByProv[k.province_id] = [];
+            kabkotaByProv[k.province_id].push(k);
+        });
+
+        // Escape teks aman untuk HTML
+        function aman(teks) {
+            const div = document.createElement("div");
+            div.textContent = teks ?? "";
+            return div.innerHTML;
+        }
+
+        // 1. Inisialisasi Peta Leaflet
+        const batasIndonesia = [[-11.5, 94.5], [6.5, 141.5]];
+        const map = L.map("map", { minZoom: 4 }).fitBounds(batasIndonesia);
+
+        const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | DB PostgreSQL'
+        }).addTo(map);
+
+        const satelit = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+        );
+
+        const topo = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, attribution: "Tiles &copy; Esri World Topo Map" }
+        );
+
+        const layerProvinsi = L.featureGroup().addTo(map);
+        const layerKabkota = L.featureGroup().addTo(map);
+
+        L.control.layers(
+            { "OpenStreetMap": osm, "Citra Satelit Esri": satelit, "Esri Topografi": topo },
+            { "Provinsi": layerProvinsi, "Kabupaten/Kota": layerKabkota },
+            { position: "topright" }
+        ).addTo(map);
+
+        L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
+
+        // 2. Render Marker Provinsi (34 titik dari tabel provinces)
+        const provinsiMarkers = {};
+        const kabkotaMarkers = {};
+
+        provinsiList.forEach(p => {
+            const marker = L.circleMarker([p.latitude, p.longitude], {
+                radius: 8,
+                fillColor: "#1f4e79",
+                color: "#ffffff",
+                weight: 2,
+                fillOpacity: 0.92
+            });
+
+            marker.bindTooltip(`<b>${aman(p.name)}</b> (${p.jumlah_kabkota} Kab/Kota)`, {
+                direction: "top",
+                offset: [0, -6]
+            });
+
+            marker.bindPopup(`
+                <div class="popup-card">
+                    <h4>${aman(p.name)}</h4>
+                    <div class="popup-row"><span>Kode Provinsi:</span><strong>${p.id}</strong></div>
+                    <div class="popup-row"><span>Jumlah Kab/Kota:</span><strong>${p.jumlah_kabkota}</strong></div>
+                    <div class="popup-row"><span>Koordinat:</span><strong>${p.latitude.toFixed(4)}, ${p.longitude.toFixed(4)}</strong></div>
+                    <div class="popup-actions">
+                        <button type="button" class="popup-btn" onclick="lihatKabkotaProvinsi(${p.id})">Lihat ${p.jumlah_kabkota} Kab/Kota</button>
+                        <a class="popup-btn secondary" href="/admin/petaindonesia/provinsi/${p.id}/change/" target="_blank">Edit</a>
+                    </div>
+                </div>
+            `);
+
+            marker.on("click", () => {
+                tampilkanKabkotaUntukProvinsi(p.id, false);
+                highlightItem("prov-" + p.id);
+            });
+
+            marker.addTo(layerProvinsi);
+            provinsiMarkers[p.id] = marker;
+        });
+
+        // 3. Fungsi Render Marker Kabupaten/Kota (dari tabel regencies)
+        function createKabkotaMarker(k) {
+            const marker = L.circleMarker([k.latitude, k.longitude], {
+                radius: 5.5,
+                fillColor: "#ea580c",
+                color: "#ffffff",
+                weight: 1.5,
+                fillOpacity: 0.88
+            });
+
+            marker.bindTooltip(`<b>${aman(k.name)}</b><br><small>${aman(k.province_name)}</small>`, {
+                direction: "top",
+                offset: [0, -4]
+            });
+
+            marker.bindPopup(`
+                <div class="popup-card kab">
+                    <h4>${aman(k.name)}</h4>
+                    <div class="popup-row"><span>Kode Kab/Kota:</span><strong>${k.id}</strong></div>
+                    <div class="popup-row"><span>Provinsi:</span><strong>${aman(k.province_name)}</strong></div>
+                    <div class="popup-row"><span>Koordinat:</span><strong>${k.latitude.toFixed(4)}, ${k.longitude.toFixed(4)}</strong></div>
+                    <div class="popup-actions">
+                        <a class="popup-btn secondary" href="/admin/petaindonesia/kabkota/${k.id}/change/" target="_blank">Edit di Admin</a>
+                    </div>
+                </div>
+            `);
+
+            marker.on("click", () => {
+                highlightItem("kab-" + k.id);
+            });
+
+            return marker;
+        }
+
+        function renderKabkotaMarkers(list) {
+            layerKabkota.clearLayers();
+            Object.keys(kabkotaMarkers).forEach(k => delete kabkotaMarkers[k]);
+
+            list.forEach(k => {
+                const m = createKabkotaMarker(k);
+                m.addTo(layerKabkota);
+                kabkotaMarkers[k.id] = m;
+            });
+        }
+
+        function tampilkanKabkotaUntukProvinsi(provId, zoomToBounds = true) {
+            const toggleAll = document.getElementById("toggleAllKabkota");
+            if (toggleAll.checked) return;
+
+            const list = kabkotaByProv[provId] || [];
+            renderKabkotaMarkers(list);
+
+            if (zoomToBounds && list.length > 0) {
+                map.fitBounds(layerKabkota.getBounds(), { padding: [45, 45], maxZoom: 9 });
+            }
+        }
+
+        // 4. Isi Dropdown Filter Provinsi
+        const filterProvSelect = document.getElementById("filterProvinsi");
+        provinsiList.forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = String(p.id);
+            opt.textContent = `${p.id} - ${p.name} (${p.jumlah_kabkota})`;
+            filterProvSelect.appendChild(opt);
+        });
+
+        // 5. State & Render Sidebar List
+        let currentTab = "provinsi";
+        let activeItemId = null;
+
+        function setTab(tab) {
+            currentTab = tab;
+            document.getElementById("tabProvinsi").classList.toggle("active", tab === "provinsi");
+            document.getElementById("tabKabkota").classList.toggle("active", tab === "kabkota");
+            renderList();
+        }
+
+        function onFilterProvinsiChange() {
+            const val = filterProvSelect.value;
+            const toggleAll = document.getElementById("toggleAllKabkota");
+
+            if (val) {
+                toggleAll.checked = false;
+                const provId = Number(val);
+                tampilkanKabkotaUntukProvinsi(provId, true);
+                if (provinsiMarkers[provId]) {
+                    provinsiMarkers[provId].openPopup();
+                }
+            } else {
+                if (!toggleAll.checked) {
+                    layerKabkota.clearLayers();
+                }
+                map.fitBounds(batasIndonesia);
+            }
+            renderList();
+        }
+
+        function onToggleAllKabkota() {
+            const checked = document.getElementById("toggleAllKabkota").checked;
+            if (checked) {
+                filterProvSelect.value = "";
+                renderKabkotaMarkers(kabkotaList);
+            } else {
+                const val = filterProvSelect.value;
+                if (val) {
+                    renderKabkotaMarkers(kabkotaByProv[Number(val)] || []);
+                } else {
+                    layerKabkota.clearLayers();
+                }
+            }
+            renderList();
+        }
+
+        window.lihatKabkotaProvinsi = function(provId) {
+            filterProvSelect.value = String(provId);
+            document.getElementById("toggleAllKabkota").checked = false;
+            tampilkanKabkotaUntukProvinsi(provId, true);
+            setTab("kabkota");
+        };
+
+        function highlightItem(domId) {
+            activeItemId = domId;
+            document.querySelectorAll(".list-item").forEach(el => el.classList.remove("active"));
+            const el = document.getElementById(domId);
+            if (el) {
+                el.classList.add("active");
+                el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        }
+
+        function fokusProvinsi(provId) {
+            const p = provinsiById[provId];
+            if (!p) return;
+            highlightItem("prov-" + provId);
+            tampilkanKabkotaUntukProvinsi(provId, false);
+            map.flyTo([p.latitude, p.longitude], 7, { duration: 0.9 });
+            if (provinsiMarkers[provId]) {
+                provinsiMarkers[provId].openPopup();
+            }
+        }
+
+        function fokusKabkota(kabId) {
+            const k = kabkotaList.find(item => item.id === kabId);
+            if (!k) return;
+
+            if (!kabkotaMarkers[kabId]) {
+                tampilkanKabkotaUntukProvinsi(k.province_id, false);
+            }
+            highlightItem("kab-" + kabId);
+            map.flyTo([k.latitude, k.longitude], 10, { duration: 0.9 });
+            if (kabkotaMarkers[kabId]) {
+                kabkotaMarkers[kabId].openPopup();
+            }
+        }
+
+        function renderList() {
+            const container = document.getElementById("listContainer");
+            const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+            const selectedProv = filterProvSelect.value ? Number(filterProvSelect.value) : null;
+
+            container.innerHTML = "";
+
+            if (currentTab === "provinsi") {
+                const filtered = provinsiList.filter(p => {
+                    if (selectedProv && p.id !== selectedProv) return false;
+                    if (!keyword) return true;
+                    return p.name.toLowerCase().includes(keyword) || String(p.id).includes(keyword);
+                });
+
+                document.getElementById("resultCount").textContent = `${filtered.length} provinsi`;
+
+                if (filtered.length === 0) {
+                    container.innerHTML = `<div class="empty-msg">Tidak ada provinsi yang cocok.</div>`;
+                    return;
+                }
+
+                filtered.forEach(p => {
+                    const div = document.createElement("div");
+                    div.className = "list-item" + (activeItemId === "prov-" + p.id ? " active" : "");
+                    div.id = "prov-" + p.id;
+                    div.innerHTML = `
+                        <div class="item-top">
+                            <div class="item-name-wrap">
+                                <span class="kode-badge">${p.id}</span>
+                                <span class="item-name">${aman(p.name)}</span>
+                            </div>
+                            <span class="count-pill">${p.jumlah_kabkota} Kab/Kota</span>
+                        </div>
+                        <div class="item-sub">Lat ${p.latitude.toFixed(4)}, Lon ${p.longitude.toFixed(4)}</div>
+                    `;
+                    div.onclick = () => fokusProvinsi(p.id);
+                    container.appendChild(div);
+                });
+            } else {
+                const filtered = kabkotaList.filter(k => {
+                    if (selectedProv && k.province_id !== selectedProv) return false;
+                    if (!keyword) return true;
+                    return (
+                        k.name.toLowerCase().includes(keyword) ||
+                        k.province_name.toLowerCase().includes(keyword) ||
+                        String(k.id).includes(keyword)
+                    );
+                });
+
+                document.getElementById("resultCount").textContent = `${filtered.length} kab/kota`;
+
+                if (filtered.length === 0) {
+                    container.innerHTML = `<div class="empty-msg">Tidak ada kabupaten/kota yang cocok.</div>`;
+                    return;
+                }
+
+                const frag = document.createDocumentFragment();
+                filtered.forEach(k => {
+                    const div = document.createElement("div");
+                    div.className = "list-item" + (activeItemId === "kab-" + k.id ? " active" : "");
+                    div.id = "kab-" + k.id;
+                    div.innerHTML = `
+                        <div class="item-top">
+                            <div class="item-name-wrap">
+                                <span class="kode-badge kab">${k.id}</span>
+                                <span class="item-name">${aman(k.name)}</span>
+                            </div>
+                        </div>
+                        <div class="item-sub">${aman(k.province_name)} &middot; ${k.latitude.toFixed(3)}, ${k.longitude.toFixed(3)}</div>
+                    `;
+                    div.onclick = () => fokusKabkota(k.id);
+                    frag.appendChild(div);
+                });
+                container.appendChild(frag);
+            }
+        }
+
+        function resetPeta() {
+            filterProvSelect.value = "";
+            document.getElementById("searchInput").value = "";
+            document.getElementById("toggleAllKabkota").checked = false;
+            layerKabkota.clearLayers();
+            map.closePopup();
+            map.fitBounds(batasIndonesia);
+            setTab("provinsi");
+        }
+
+        // 6. Legenda Peta (Pojok Kanan Bawah)
+        const legend = L.control({ position: "bottomright" });
+        legend.onAdd = function() {
+            const div = L.DomUtil.create("div", "legend-box");
+            L.DomEvent.disableClickPropagation(div);
+            div.innerHTML = `
+                <div class="legend-title">Legenda Wilayah</div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background:#1f4e79;"></span>
+                    <span>Provinsi (${provinsiList.length})</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background:#ea580c;"></span>
+                    <span>Kabupaten/Kota (${kabkotaList.length})</span>
+                </div>
+            `;
+            return div;
+        };
+        legend.addTo(map);
+
+        window.addEventListener("resize", () => map.invalidateSize());
+
+        // Render awal
+        if (provinsiList.length > 0) {
+            map.fitBounds(layerProvinsi.getBounds(), { padding: [25, 25] });
+        }
+        renderList();
+    </script>
+</body>
+</html>
